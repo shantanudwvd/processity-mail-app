@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { listMessages } from "@/lib/mail/api";
 import { useMailUiStore } from "@/store/mailUiStore";
@@ -32,11 +32,69 @@ export function MessageList() {
 
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const canLoadMore = Boolean(nextPageToken);
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+  const sentinelRef = useRef<HTMLDivElement | null>(null);
+  const loadingMoreRef = useRef(false);
 
   const title = useMemo(
     () => (mailbox === "sent" ? "Sent" : "Inbox"),
     [mailbox],
   );
+
+  const loadMore = useCallback(async () => {
+    if (!nextPageToken || isLoadingList) return;
+    if (loadingMoreRef.current) return;
+    loadingMoreRef.current = true;
+    setIsLoadingMore(true);
+    try {
+      const res = await listMessages({
+        mailbox,
+        from: filters.from.trim() || undefined,
+        keyword: filters.keyword.trim() || undefined,
+        unreadOnly: filters.unreadOnly || undefined,
+        newerThanDays: filters.newerThanDays > 0 ? filters.newerThanDays : undefined,
+        after:
+          filters.newerThanDays === 0 && filters.after ? filters.after : undefined,
+        before:
+          filters.newerThanDays === 0 && filters.before ? filters.before : undefined,
+        pageToken: nextPageToken,
+      });
+      appendMessages(res.messages, res.nextPageToken);
+    } finally {
+      setIsLoadingMore(false);
+      loadingMoreRef.current = false;
+    }
+  }, [
+    appendMessages,
+    filters.after,
+    filters.before,
+    filters.from,
+    filters.keyword,
+    filters.newerThanDays,
+    filters.unreadOnly,
+    isLoadingList,
+    mailbox,
+    nextPageToken,
+  ]);
+
+  useEffect(() => {
+    if (!canLoadMore) return;
+    const root = scrollRef.current;
+    const target = sentinelRef.current;
+    if (!root || !target) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          void loadMore();
+        }
+      },
+      { root, rootMargin: "240px 0px", threshold: 0 },
+    );
+
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, [canLoadMore, loadMore]);
 
   return (
     <div className="flex h-full flex-col">
@@ -55,7 +113,7 @@ export function MessageList() {
         </div>
       ) : null}
 
-      <div className="min-h-0 flex-1 overflow-auto">
+      <div ref={scrollRef} className="min-h-0 flex-1 overflow-auto">
         {messages.length === 0 && !isLoadingList ? (
           <div className="px-4 py-10 text-center text-sm text-zinc-600 dark:text-zinc-400">
             No messages found for the current filters.
@@ -114,45 +172,23 @@ export function MessageList() {
             </li>
           ))}
         </ul>
-      </div>
 
-      {canLoadMore ? (
-        <div className="border-t border-zinc-200 p-3 dark:border-zinc-800">
-          <button
-            type="button"
-            className="inline-flex w-full items-center justify-center rounded-xl border border-zinc-200 bg-white px-3 py-2 text-sm font-medium text-zinc-950 hover:bg-zinc-50 disabled:opacity-50 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-50 dark:hover:bg-zinc-900"
-            disabled={isLoadingMore}
-            onClick={async () => {
-              if (!nextPageToken || isLoadingMore) return;
-              setIsLoadingMore(true);
-              try {
-                const res = await listMessages({
-                  mailbox,
-                  from: filters.from.trim() || undefined,
-                  keyword: filters.keyword.trim() || undefined,
-                  unreadOnly: filters.unreadOnly || undefined,
-                  newerThanDays:
-                    filters.newerThanDays > 0 ? filters.newerThanDays : undefined,
-                  after:
-                    filters.newerThanDays === 0 && filters.after
-                      ? filters.after
-                      : undefined,
-                  before:
-                    filters.newerThanDays === 0 && filters.before
-                      ? filters.before
-                      : undefined,
-                  pageToken: nextPageToken,
-                });
-                appendMessages(res.messages, res.nextPageToken);
-              } finally {
-                setIsLoadingMore(false);
-              }
-            }}
-          >
-            {isLoadingMore ? "Loading…" : "Load more"}
-          </button>
-        </div>
-      ) : null}
+        {canLoadMore ? (
+          <div className="px-4 py-4">
+            <div className="flex items-center justify-center text-xs text-zinc-600 dark:text-zinc-400">
+              {isLoadingMore ? "Loading more…" : "Scroll to load more"}
+            </div>
+          </div>
+        ) : messages.length > 0 ? (
+          <div className="px-4 py-4">
+            <div className="flex items-center justify-center text-xs text-zinc-500 dark:text-zinc-400">
+              End of mailbox
+            </div>
+          </div>
+        ) : null}
+
+        <div ref={sentinelRef} className="h-1" />
+      </div>
     </div>
   );
 }

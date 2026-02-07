@@ -12,19 +12,37 @@ export type MailFiltersState = {
   before: string; // YYYY-MM-DD or ""
 };
 
+export type ComposeAttachment = {
+  id: string;
+  filename: string;
+  mimeType: string;
+  size: number;
+  contentBase64: string;
+  disposition: "attachment" | "inline";
+  contentId: string | null;
+};
+
 export type ComposeDraft = {
   to: string;
+  cc: string;
+  bcc: string;
   subject: string;
   body: string;
+  bodyHtml: string;
+  attachments: ComposeAttachment[];
   threadId: string | null;
   inReplyTo: string | null;
   references: string | null;
   pendingSendConfirmation: boolean;
+  draftId: string | null;
+  draftStatus: "idle" | "saving" | "saved" | "error";
+  draftError: string | null;
+  draftLastSavedAtMs: number | null;
 };
 
 export type MailUiState = {
   mailbox: Mailbox;
-  mode: "list" | "detail" | "compose";
+  mode: "list" | "detail";
   listRefreshNonce: number;
 
   filters: MailFiltersState;
@@ -40,6 +58,8 @@ export type MailUiState = {
   detailError: string | null;
 
   compose: ComposeDraft;
+  composeOpen: boolean;
+  composeMinimized: boolean;
 };
 
 export type MailUiActions = {
@@ -47,6 +67,10 @@ export type MailUiActions = {
   backToList: () => void;
   openMessage: (id: string) => void;
   openCompose: (preset?: Partial<ComposeDraft>) => void;
+  minimizeCompose: () => void;
+  restoreCompose: () => void;
+  hideCompose: () => void;
+  discardCompose: () => void;
 
   setFilters: (partial: Partial<MailFiltersState>) => void;
   resetFilters: () => void;
@@ -62,6 +86,8 @@ export type MailUiActions = {
   setDetailError: (error: string | null) => void;
 
   setCompose: (partial: Partial<ComposeDraft>) => void;
+  addComposeAttachments: (attachments: ComposeAttachment[]) => void;
+  removeComposeAttachment: (id: string) => void;
   resetCompose: () => void;
 };
 
@@ -76,13 +102,29 @@ const defaultFilters: MailFiltersState = {
 
 const defaultCompose: ComposeDraft = {
   to: "",
+  cc: "",
+  bcc: "",
   subject: "",
   body: "",
+  bodyHtml: "",
+  attachments: [],
   threadId: null,
   inReplyTo: null,
   references: null,
   pendingSendConfirmation: false,
+  draftId: null,
+  draftStatus: "idle",
+  draftError: null,
+  draftLastSavedAtMs: null,
 };
+
+function textToHtml(text: string): string {
+  const escaped = text
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;");
+  return escaped.replaceAll("\n", "<br>");
+}
 
 export const useMailUiStore = create<MailUiState & MailUiActions>((set) => ({
   mailbox: "inbox",
@@ -102,6 +144,8 @@ export const useMailUiStore = create<MailUiState & MailUiActions>((set) => ({
   detailError: null,
 
   compose: defaultCompose,
+  composeOpen: false,
+  composeMinimized: false,
 
   setMailbox: (mailbox) =>
     set({
@@ -129,13 +173,17 @@ export const useMailUiStore = create<MailUiState & MailUiActions>((set) => ({
     }),
 
   openCompose: (preset) =>
-    set({
-      mode: "compose",
-      selectedMessageId: null,
-      messageDetail: null,
-      detailError: null,
-      compose: { ...defaultCompose, ...preset },
-    }),
+    set((s) => ({
+      composeOpen: true,
+      composeMinimized: false,
+      compose: preset ? { ...defaultCompose, ...preset } : s.compose,
+    })),
+
+  minimizeCompose: () => set({ composeOpen: true, composeMinimized: true }),
+  restoreCompose: () => set({ composeOpen: true, composeMinimized: false }),
+  hideCompose: () => set({ composeOpen: false, composeMinimized: false }),
+  discardCompose: () =>
+    set({ composeOpen: false, composeMinimized: false, compose: defaultCompose }),
 
   setFilters: (partial) =>
     set((s) => ({
@@ -164,8 +212,28 @@ export const useMailUiStore = create<MailUiState & MailUiActions>((set) => ({
   setDetailError: (error) => set({ detailError: error }),
 
   setCompose: (partial) =>
+    set((s) => {
+      const next = { ...s.compose, ...partial };
+      if (partial.body !== undefined && partial.bodyHtml === undefined) {
+        next.bodyHtml = textToHtml(partial.body);
+      }
+      return { compose: next };
+    }),
+
+  addComposeAttachments: (attachments) =>
     set((s) => ({
-      compose: { ...s.compose, ...partial },
+      compose: {
+        ...s.compose,
+        attachments: [...s.compose.attachments, ...attachments],
+      },
+    })),
+
+  removeComposeAttachment: (id) =>
+    set((s) => ({
+      compose: {
+        ...s.compose,
+        attachments: s.compose.attachments.filter((a) => a.id !== id),
+      },
     })),
 
   resetCompose: () => set({ compose: defaultCompose }),

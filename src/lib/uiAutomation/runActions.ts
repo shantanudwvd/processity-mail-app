@@ -8,7 +8,7 @@ function sleep(ms: number) {
 }
 
 async function typeComposeField(
-  field: "to" | "subject" | "body",
+  field: "to" | "cc" | "bcc" | "subject" | "body",
   value: string,
 ) {
   const store = useMailUiStore.getState();
@@ -72,7 +72,9 @@ export async function runActions(actions: UiAction[]) {
         break;
       }
       case "OPEN_COMPOSE": {
-        store.openCompose();
+        // OPEN_COMPOSE should start from a clean draft to avoid reusing stale
+        // recipients/attachments from a previously closed compose window.
+        store.openCompose({});
         break;
       }
       case "TYPE_COMPOSE": {

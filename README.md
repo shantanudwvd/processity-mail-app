@@ -57,6 +57,9 @@ Open `http://localhost:3000`.
 npm test
 ```
 
+### End-to-end testing
+See [`TESTING.md`](./TESTING.md) for a full frontend→backend test walkthrough (assistant + Gmail + realtime push).
+
 ### Dark mode
 The UI supports dark mode via your OS/browser color scheme preference.
 

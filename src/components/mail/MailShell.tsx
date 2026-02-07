@@ -18,6 +18,7 @@ export function MailShell() {
 
   const mailbox = useMailUiStore((s) => s.mailbox);
   const mode = useMailUiStore((s) => s.mode);
+  const composeOpen = useMailUiStore((s) => s.composeOpen);
   const filters = useMailUiStore((s) => s.filters);
   const listRefreshNonce = useMailUiStore((s) => s.listRefreshNonce);
 
@@ -151,7 +152,7 @@ export function MailShell() {
   }
 
   return (
-    <div className="flex min-h-screen bg-zinc-50 font-sans text-zinc-950 dark:bg-black dark:text-zinc-50">
+    <div className="flex h-screen overflow-hidden bg-zinc-50 font-sans text-zinc-950 dark:bg-black dark:text-zinc-50">
       <aside className="hidden w-72 shrink-0 flex-col border-r border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-950 md:flex">
         <div className="flex items-center justify-between">
           <div>
@@ -178,7 +179,7 @@ export function MailShell() {
         </div>
       </aside>
 
-      <main className="flex min-w-0 flex-1 flex-col">
+      <main className="flex min-h-0 min-w-0 flex-1 flex-col">
         <header className="flex items-center justify-between border-b border-zinc-200 bg-white px-4 py-3 dark:border-zinc-800 dark:bg-zinc-950 md:hidden">
           <div className="text-sm font-semibold">Mail</div>
           <button
@@ -190,14 +191,14 @@ export function MailShell() {
           </button>
         </header>
 
-        <div className="grid flex-1 grid-cols-1 gap-0 md:grid-cols-[1fr_360px]">
-          <section className="min-w-0 border-r border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-950">
+        <div className="grid min-h-0 flex-1 grid-cols-1 gap-0 md:grid-cols-[1fr_360px]">
+          <section className="relative min-h-0 min-w-0 border-r border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-950">
             {mode === "list" && <MessageList />}
             {mode === "detail" && <MessageDetail />}
-            {mode === "compose" && <ComposeForm />}
+            {composeOpen && <ComposeForm />}
           </section>
 
-          <aside className="hidden h-full bg-zinc-50 p-4 dark:bg-black md:block">
+          <aside className="hidden min-h-0 bg-zinc-50 p-4 dark:bg-black md:block">
             <AssistantPanel />
           </aside>
         </div>

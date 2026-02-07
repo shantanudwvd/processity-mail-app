@@ -61,8 +61,20 @@ export async function getMessageDetail(id: string): Promise<MessageDetail> {
 
 export async function sendEmail(input: {
   to: string;
+  cc?: string;
+  bcc?: string;
   subject: string;
   body: string;
+  bodyHtml?: string;
+  attachments?: {
+    filename: string;
+    mimeType: string;
+    size: number;
+    contentBase64: string;
+    disposition?: "attachment" | "inline";
+    contentId?: string | null;
+  }[];
+  draftId?: string | null;
   threadId?: string | null;
   inReplyTo?: string | null;
   references?: string | null;

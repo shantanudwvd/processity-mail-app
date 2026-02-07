@@ -13,7 +13,7 @@ export const OpenComposeActionSchema = z.object({
 
 export const TypeComposeActionSchema = z.object({
   type: z.literal("TYPE_COMPOSE"),
-  field: z.enum(["to", "subject", "body"]),
+  field: z.enum(["to", "cc", "bcc", "subject", "body"]),
   value: z.string(),
 });
 

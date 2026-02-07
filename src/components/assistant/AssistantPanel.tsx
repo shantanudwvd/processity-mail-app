@@ -30,7 +30,23 @@ export function AssistantPanel() {
       mailbox,
       mode,
       filters,
-      compose,
+      compose: {
+        to: compose.to,
+        cc: compose.cc,
+        bcc: compose.bcc,
+        subject: compose.subject,
+        bodyPreview: compose.body.slice(0, 1200),
+        attachments: compose.attachments.map((a) => ({
+          id: a.id,
+          filename: a.filename,
+          mimeType: a.mimeType,
+          size: a.size,
+        })),
+        threadId: compose.threadId,
+        inReplyTo: compose.inReplyTo,
+        references: compose.references,
+        pendingSendConfirmation: compose.pendingSendConfirmation,
+      },
       openMessage: messageDetail
         ? {
             id: messageDetail.id,

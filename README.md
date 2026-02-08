@@ -11,7 +11,7 @@ Build a mail client where an AI assistant **controls the UI** (compose, search/f
 - **Prisma** (SQLite in dev) for auth persistence + mailbox versioning
 
 ### Live demo
-- **URL**: [processity-mail-app-git-main-shantanudwvds-projects.vercel.app](https://processity-mail-app-git-main-shantanudwvds-projects.vercel.app)
+- **URL**: [processity-mail-app.vercel.app](https://processity-mail-app.vercel.app)
 
 ### Quick start (local)
 1) Install deps

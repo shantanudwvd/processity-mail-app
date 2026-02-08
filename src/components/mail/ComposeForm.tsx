@@ -47,6 +47,42 @@ function formatDraftSavedAt(ms: number | null): string {
   }
 }
 
+function escapeHtmlText(input: string): string {
+  return input
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+}
+
+function normalizeLinkUrl(raw: string): string | null {
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  const lower = trimmed.toLowerCase();
+  if (lower.startsWith("javascript:") || lower.startsWith("data:")) return null;
+
+  let url = trimmed;
+  if (url.startsWith("//")) url = `https:${url}`;
+  else if (
+    !/^[a-zA-Z][a-zA-Z\d+\-.]*:/.test(url) &&
+    url.includes("@") &&
+    !url.includes(" ") &&
+    !url.includes("/")
+  ) {
+    url = `mailto:${url}`;
+  } else if (!/^[a-zA-Z][a-zA-Z\d+\-.]*:/.test(url)) {
+    url = `https://${url}`;
+  }
+
+  try {
+    new URL(url);
+    return url;
+  } catch {
+    return null;
+  }
+}
+
 export function ComposeForm() {
   const compose = useMailUiStore((s) => s.compose);
   const setCompose = useMailUiStore((s) => s.setCompose);
@@ -64,12 +100,24 @@ export function ComposeForm() {
   const [error, setError] = useState<string | null>(null);
   const [showCc, setShowCc] = useState(false);
   const [showBcc, setShowBcc] = useState(false);
+  const [linkDialogOpen, setLinkDialogOpen] = useState(false);
+  const [linkDialogText, setLinkDialogText] = useState("");
+  const [linkDialogUrl, setLinkDialogUrl] = useState("");
+  const [linkDialogError, setLinkDialogError] = useState<string | null>(null);
   const attachInputRef = useRef<HTMLInputElement | null>(null);
   const inlineImageInputRef = useRef<HTMLInputElement | null>(null);
   const editorRef = useRef<HTMLDivElement | null>(null);
+  const linkUrlInputRef = useRef<HTMLInputElement | null>(null);
+  const linkSelectionRangeRef = useRef<Range | null>(null);
+  const linkSelectionTextRef = useRef<string>("");
   const lastAppliedHtmlRef = useRef<string>("");
   const saveAbortRef = useRef<AbortController | null>(null);
   const [editorEmpty, setEditorEmpty] = useState(true);
+
+  useEffect(() => {
+    if (!linkDialogOpen) return;
+    requestAnimationFrame(() => linkUrlInputRef.current?.focus());
+  }, [linkDialogOpen]);
 
   useEffect(() => {
     if (compose.cc.trim()) setShowCc(true);
@@ -106,6 +154,68 @@ export function ComposeForm() {
     },
     [syncEditorToStore],
   );
+
+  const openLinkDialog = useCallback(() => {
+    const editor = editorRef.current;
+    const sel = window.getSelection();
+    let selectedText = "";
+    let range: Range | null = null;
+
+    if (editor && sel && sel.rangeCount > 0) {
+      const next = sel.getRangeAt(0);
+      if (editor.contains(next.commonAncestorContainer)) {
+        range = next.cloneRange();
+        selectedText = sel.toString();
+      }
+    }
+
+    linkSelectionRangeRef.current = range;
+    linkSelectionTextRef.current = selectedText;
+    setLinkDialogText(selectedText);
+    setLinkDialogUrl("");
+    setLinkDialogError(null);
+    setLinkDialogOpen(true);
+  }, []);
+
+  const applyLink = useCallback(() => {
+    const normalized = normalizeLinkUrl(linkDialogUrl);
+    if (!normalized) {
+      setLinkDialogError("Enter a valid URL (https://…, mailto:…, tel:…)");
+      return;
+    }
+
+    const editor = editorRef.current;
+    if (!editor) return;
+
+    editor.focus();
+    const sel = window.getSelection();
+    if (sel) {
+      sel.removeAllRanges();
+      if (linkSelectionRangeRef.current) sel.addRange(linkSelectionRangeRef.current);
+    }
+
+    const selectedText = linkSelectionTextRef.current.trim();
+    const requestedText = linkDialogText.trim();
+    const range = linkSelectionRangeRef.current;
+    const canWrapSelection =
+      Boolean(range) && !range!.collapsed && requestedText === selectedText && selectedText.length > 0;
+
+    if (canWrapSelection) {
+      exec("createLink", normalized);
+    } else {
+      const displayText = requestedText || selectedText || normalized;
+      exec(
+        "insertHTML",
+        `<a href="${escapeHtmlText(normalized)}">${escapeHtmlText(displayText)}</a>`,
+      );
+    }
+
+    setLinkDialogOpen(false);
+    setLinkDialogUrl("");
+    setLinkDialogError(null);
+    linkSelectionRangeRef.current = null;
+    linkSelectionTextRef.current = "";
+  }, [exec, linkDialogText, linkDialogUrl]);
 
   useEffect(() => {
     const el = editorRef.current;
@@ -348,7 +458,7 @@ export function ComposeForm() {
 
   return (
     <div className="pointer-events-none absolute bottom-4 left-4 right-4 z-30 flex sm:left-auto sm:right-4 sm:w-[560px]">
-      <div className="pointer-events-auto flex h-[520px] w-full flex-col overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-xl dark:border-zinc-800 dark:bg-zinc-950">
+      <div className="pointer-events-auto relative flex h-[520px] w-full flex-col overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-xl dark:border-zinc-800 dark:bg-zinc-950">
         <div className="flex items-center justify-between gap-3 border-b border-zinc-200 px-4 py-3 dark:border-zinc-800">
           <div className="min-w-0">
             <div className="truncate text-sm font-semibold">{title}</div>
@@ -405,6 +515,94 @@ export function ComposeForm() {
             </button>
           </div>
         </div>
+
+        {linkDialogOpen ? (
+          <div className="absolute inset-0 z-50">
+            <button
+              type="button"
+              className="absolute inset-0 bg-black/40"
+              aria-label="Close link dialog"
+              onClick={() => {
+                setLinkDialogOpen(false);
+                setLinkDialogUrl("");
+                setLinkDialogError(null);
+                linkSelectionRangeRef.current = null;
+                linkSelectionTextRef.current = "";
+              }}
+            />
+            <div className="relative flex h-full items-center justify-center p-4">
+              <div className="w-full max-w-md rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 shadow-2xl">
+                <div className="text-sm font-semibold text-zinc-950 dark:text-zinc-50">
+                  Insert link
+                </div>
+                <div className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">
+                  Add a URL and optional display text.
+                </div>
+
+                <form
+                  className="mt-4 grid gap-3"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    applyLink();
+                  }}
+                >
+                  <label className="grid gap-1">
+                    <span className="text-xs text-zinc-600 dark:text-zinc-400">
+                      Text
+                    </span>
+                    <input
+                      className="h-10 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 text-sm outline-none focus:ring-2 focus:ring-blue-500/30"
+                      value={linkDialogText}
+                      onChange={(e) => setLinkDialogText(e.target.value)}
+                      placeholder="e.g. Project doc"
+                    />
+                  </label>
+
+                  <label className="grid gap-1">
+                    <span className="text-xs text-zinc-600 dark:text-zinc-400">
+                      Link
+                    </span>
+                    <input
+                      ref={linkUrlInputRef}
+                      className="h-10 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 text-sm outline-none focus:ring-2 focus:ring-blue-500/30"
+                      value={linkDialogUrl}
+                      onChange={(e) => setLinkDialogUrl(e.target.value)}
+                      placeholder="https://example.com"
+                    />
+                  </label>
+
+                  {linkDialogError ? (
+                    <div className="text-xs text-red-700 dark:text-red-300">
+                      {linkDialogError}
+                    </div>
+                  ) : null}
+
+                  <div className="mt-1 flex items-center justify-end gap-2">
+                    <button
+                      type="button"
+                      className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm font-medium text-zinc-950 hover:bg-zinc-50 dark:text-zinc-50 dark:hover:bg-zinc-900"
+                      onClick={() => {
+                        setLinkDialogOpen(false);
+                        setLinkDialogUrl("");
+                        setLinkDialogError(null);
+                        linkSelectionRangeRef.current = null;
+                        linkSelectionTextRef.current = "";
+                      }}
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      className="rounded-xl bg-zinc-950 px-4 py-2 text-sm font-semibold text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200"
+                    >
+                      Insert
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          </div>
+        ) : null}
 
         {error ? (
           <div className="border-b border-zinc-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-zinc-800 dark:bg-red-950/30 dark:text-red-300">
@@ -586,10 +784,14 @@ export function ComposeForm() {
               <button
                 type="button"
                 className="rounded-lg px-2 py-1 text-xs text-zinc-700 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-900"
-                onClick={() => {
-                  const url = window.prompt("Link URL");
-                  if (!url) return;
-                  exec("createLink", url);
+                onMouseDown={(e) => {
+                  e.preventDefault();
+                  openLinkDialog();
+                }}
+                onClick={(e) => {
+                  // Open on keyboard activation (click.detail === 0), but don't clobber
+                  // selection captured in onMouseDown for mouse clicks.
+                  if (e.detail === 0) openLinkDialog();
                 }}
                 title="Insert link"
               >

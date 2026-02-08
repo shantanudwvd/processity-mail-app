@@ -39,7 +39,9 @@ cp .env.example .env.local
 Prisma CLI may not read `.env.local` in some setups; the safest approach is to pass `DATABASE_URL` inline:
 
 ```bash
-DATABASE_URL="file:./dev.db" npx prisma migrate dev
+DATABASE_URL="postgresql://postgres:postgres@localhost:5432/processity?schema=public" \
+DIRECT_URL="postgresql://postgres:postgres@localhost:5432/processity?schema=public" \
+npx prisma migrate dev
 ```
 
 5) Start the dev server:
@@ -224,7 +226,9 @@ Expected:
 To verify persistence (NextAuth tables + MailboxState):
 
 ```bash
-DATABASE_URL="file:./dev.db" npx prisma studio
+DATABASE_URL="postgresql://postgres:postgres@localhost:5432/processity?schema=public" \
+DIRECT_URL="postgresql://postgres:postgres@localhost:5432/processity?schema=public" \
+npx prisma studio
 ```
 
 Check:

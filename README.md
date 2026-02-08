@@ -32,8 +32,9 @@ cp .env.example .env.local
 - Put `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` in `.env.local`
 
 4) Database (Prisma)
-- For local dev, set:
-  - `DATABASE_URL="file:./dev.db"`
+- For local dev, use Postgres and set:
+  - `DATABASE_URL="postgresql://postgres:postgres@localhost:5432/processity?schema=public"`
+  - `DIRECT_URL="postgresql://postgres:postgres@localhost:5432/processity?schema=public"`
 - Run migrations:
 
 ```bash
@@ -50,6 +51,15 @@ npm run dev
 ```
 
 Open `http://localhost:3000`.
+
+### Deploy (Vercel + Vercel Postgres)
+1) Create a Vercel Postgres database (Vercel Dashboard → **Storage** → **Postgres**) and connect it to this project.
+
+2) Set these Vercel env vars (copy values from the Postgres integration vars):
+- `DATABASE_URL` = `POSTGRES_PRISMA_URL`
+- `DIRECT_URL` = `POSTGRES_URL_NON_POOLING`
+
+3) Deploy. Vercel will run `prisma migrate deploy` automatically via the `vercel-build` script.
 
 ### Tests
 

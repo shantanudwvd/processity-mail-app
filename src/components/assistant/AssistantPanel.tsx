@@ -183,6 +183,7 @@ export function AssistantPanel() {
               <li>Open the latest email from David</li>
               <li>Show only unread emails from this week</li>
               <li>Reply to this (while reading an email)</li>
+              <li>Forward this email to alice@example.com</li>
             </ul>
           </div>
         ) : null}

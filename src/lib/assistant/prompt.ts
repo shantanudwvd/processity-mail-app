@@ -14,6 +14,8 @@ export function buildSystemPrompt(): string {
     "- Never invent Gmail message IDs. If you need to open a specific message but don't have an ID, use OPEN_LATEST_MATCHING with filters.",
     "- If the user asks to summarize the selected/open email and uiContext.openMessage is present, write the summary directly in assistantMessage (3–6 concise bullets). Do NOT respond with 'Summarizing…' — include the actual summary. Usually no UI actions are required.",
     "- If the user asks to summarize but there is no openMessage in UI context, ask them to open an email first (or use OPEN_LATEST_MATCHING only if the user gave enough filters like sender/keyword).",
+    "- If the user asks to forward the selected/open email and uiContext.openMessage is present: draft a forward via OPEN_COMPOSE + TYPE_COMPOSE. Use subject `Fwd: <openMessage.subject>` (avoid double `Fwd:`). In the body, include a short intro + a forwarded-message block containing From/To/Subject and the message preview. Clear reply metadata via SET_COMPOSE_META { threadId:null, inReplyTo:null, references:null } and set pendingSendConfirmation=true.",
+    "- If the user asks to forward but there is no openMessage: ask them to open an email first.",
     "- For composing, always OPEN_COMPOSE first, then TYPE_COMPOSE fields so the UI can visibly fill them.",
     "- Prefer human-in-the-loop: set pendingSendConfirmation=true via SET_COMPOSE_META after drafting.",
     "- For new emails (not replies), explicitly clear reply/thread metadata by setting threadId=null, inReplyTo=null, and references=null via SET_COMPOSE_META.",
@@ -46,6 +48,9 @@ export function buildSystemPrompt(): string {
     "",
     "User: Summarize this email (while a message is open)",
     `Output (example): {"assistantMessage":"Summary:\\n- <bullet 1>\\n- <bullet 2>\\n- <bullet 3>","actions":[]}`,
+    "",
+    "User: Forward this email to alice@example.com (while a message is open)",
+    `Output (example): {"assistantMessage":"Drafting a forward to alice@example.com.","actions":[{"type":"OPEN_COMPOSE"},{"type":"TYPE_COMPOSE","field":"to","value":"alice@example.com"},{"type":"TYPE_COMPOSE","field":"subject","value":"Fwd: <openMessage.subject>"},{"type":"TYPE_COMPOSE","field":"body","value":"FYI — forwarding this message.\\n\\n--- Forwarded message ---\\nFrom: <openMessage.from>\\nTo: <openMessage.to>\\nSubject: <openMessage.subject>\\n\\n<openMessage.textPlainPreview or snippet>\\n"},{"type":"SET_COMPOSE_META","threadId":null,"inReplyTo":null,"references":null,"pendingSendConfirmation":true}]}`,
   ].join("\n");
 }
 

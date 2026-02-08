@@ -4,6 +4,7 @@ import { useMemo, useRef, useState } from "react";
 
 import type { UiAction } from "@/lib/assistant/schema";
 import { runActions } from "@/lib/uiAutomation/runActions";
+import { AssistantRichBlocks } from "@/components/assistant/AssistantRichBlocks";
 import { useMailUiStore } from "@/store/mailUiStore";
 
 type ChatEntry =
@@ -196,13 +197,17 @@ export function AssistantPanel() {
                   : "bg-zinc-100 text-zinc-950 dark:bg-zinc-900 dark:text-zinc-50",
               ].join(" ")}
             >
-              {m.content}
+              <div className="whitespace-pre-wrap">{m.content}</div>
             </div>
+
+            {m.role === "assistant" && m.actions.length > 0 ? (
+              <AssistantRichBlocks actions={m.actions} />
+            ) : null}
 
             {m.role === "assistant" && m.actions.length > 0 ? (
               <details className="text-xs text-zinc-600 dark:text-zinc-400">
                 <summary className="cursor-pointer select-none">
-                  Actions ({m.actions.length})
+                  Debug actions ({m.actions.length})
                 </summary>
                 <pre className="mt-2 whitespace-pre-wrap rounded-xl border border-zinc-200 bg-zinc-50 p-2 dark:border-zinc-800 dark:bg-black">
                   {JSON.stringify(m.actions, null, 2)}

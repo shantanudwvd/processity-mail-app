@@ -1,6 +1,6 @@
 "use client";
 
-import { signIn } from "next-auth/react";
+import { ContinueWithGoogleButton } from "@/components/auth/ContinueWithGoogleButton";
 
 export default function SignInPage() {
   return (
@@ -12,15 +12,9 @@ export default function SignInPage() {
           to draft emails and search your mailbox.
         </p>
 
-        <button
-          type="button"
-          className="mt-6 inline-flex w-full items-center justify-center rounded-xl bg-zinc-950 px-4 py-2.5 text-sm font-medium text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200"
-          onClick={() => {
-            void signIn("google", { callbackUrl: "/" });
-          }}
-        >
-          Continue with Google
-        </button>
+        <div className="mt-6">
+          <ContinueWithGoogleButton callbackUrl="/" />
+        </div>
       </div>
     </div>
   );

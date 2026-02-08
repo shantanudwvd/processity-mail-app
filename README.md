@@ -10,6 +10,9 @@ Build a mail client where an AI assistant **controls the UI** (compose, search/f
 - **OpenAI** for action-generating assistant
 - **Prisma** (SQLite in dev) for auth persistence + mailbox versioning
 
+### Live demo
+- **URL**: [processity-mail-app-git-main-shantanudwvds-projects.vercel.app](https://processity-mail-app-git-main-shantanudwvds-projects.vercel.app)
+
 ### Quick start (local)
 1) Install deps
 
@@ -127,7 +130,7 @@ ngrok http 3000
 
 ### What I’d improve with more time
 - Incremental sync using Gmail `history.list` to avoid refetching on every push
-- Thread/conversation view with better MIME handling
+- Thread/conversation view polish (better MIME handling, attachments, and quoting)
 - Full test coverage (assistant action planner, query builder, parsing edge cases)
 - Production-grade push verification (OIDC push tokens, signature checks, and replay protection)
 

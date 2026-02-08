@@ -173,6 +173,8 @@ function EmailPreviewCard(props: { id: string }) {
   const snippet = detail?.snippet ?? listItem?.snippet ?? "";
 
   const isCurrentlyOpen = selectedMessageId === props.id;
+  const canOpen = !isCurrentlyOpen || !detail;
+  const buttonLabel = isCurrentlyOpen ? (detail ? "Opened" : "Open") : "Open";
 
   return (
     <Card
@@ -180,10 +182,11 @@ function EmailPreviewCard(props: { id: string }) {
       right={
         <button
           type="button"
-          className="rounded-lg border border-zinc-200 bg-white px-2 py-1 text-[11px] font-medium text-zinc-700 hover:bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-200 dark:hover:bg-zinc-900"
+          className="rounded-lg border border-zinc-200 bg-white px-2 py-1 text-[11px] font-medium text-zinc-700 hover:bg-zinc-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-200 dark:hover:bg-zinc-900"
+          disabled={!canOpen}
           onClick={() => void runActions([{ type: "OPEN_MESSAGE", id: props.id }])}
         >
-          {isCurrentlyOpen ? "Open" : "View"}
+          {buttonLabel}
         </button>
       }
     >

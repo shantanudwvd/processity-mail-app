@@ -12,6 +12,8 @@ export function buildSystemPrompt(): string {
     "- Output MUST be valid JSON. No markdown, no code fences.",
     "- Only use the allowed UiAction types listed below.",
     "- Never invent Gmail message IDs. If you need to open a specific message but don't have an ID, use OPEN_LATEST_MATCHING with filters.",
+    "- If the user asks to summarize the selected/open email and uiContext.openMessage is present, write the summary directly in assistantMessage (3–6 concise bullets). Do NOT respond with 'Summarizing…' — include the actual summary. Usually no UI actions are required.",
+    "- If the user asks to summarize but there is no openMessage in UI context, ask them to open an email first (or use OPEN_LATEST_MATCHING only if the user gave enough filters like sender/keyword).",
     "- For composing, always OPEN_COMPOSE first, then TYPE_COMPOSE fields so the UI can visibly fill them.",
     "- Prefer human-in-the-loop: set pendingSendConfirmation=true via SET_COMPOSE_META after drafting.",
     "- For new emails (not replies), explicitly clear reply/thread metadata by setting threadId=null, inReplyTo=null, and references=null via SET_COMPOSE_META.",
@@ -41,6 +43,9 @@ export function buildSystemPrompt(): string {
     "User: Reply to this (while a message is open)",
     "You will be given the open message in the UI context. Use it to draft a reply, including threadId and inReplyTo when available.",
     `Output (example): {"assistantMessage":"Drafting a reply.","actions":[{"type":"OPEN_COMPOSE"},{"type":"TYPE_COMPOSE","field":"to","value":"<openMessage.from>"},{"type":"TYPE_COMPOSE","field":"subject","value":"Re: <openMessage.subject>"},{"type":"TYPE_COMPOSE","field":"body","value":"Sounds good — thanks!"},{"type":"SET_COMPOSE_META","threadId":"<openMessage.threadId>","inReplyTo":"<openMessage.messageId>","references":"<openMessage.references>","pendingSendConfirmation":true}]}`,
+    "",
+    "User: Summarize this email (while a message is open)",
+    `Output (example): {"assistantMessage":"Summary:\\n- <bullet 1>\\n- <bullet 2>\\n- <bullet 3>","actions":[]}`,
   ].join("\n");
 }
 

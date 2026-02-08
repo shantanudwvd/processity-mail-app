@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { signIn, signOut, useSession } from "next-auth/react";
 
 import { listMessages, getMessageDetail } from "@/lib/mail/api";
@@ -35,6 +35,7 @@ export function MailShell() {
   const filters = useMailUiStore((s) => s.filters);
   const setFilters = useMailUiStore((s) => s.setFilters);
   const listRefreshNonce = useMailUiStore((s) => s.listRefreshNonce);
+  const detailRefreshNonce = useMailUiStore((s) => s.detailRefreshNonce);
 
   const selectedMessageId = useMailUiStore((s) => s.selectedMessageId);
 
@@ -48,6 +49,7 @@ export function MailShell() {
 
   const [showFilters, setShowFilters] = useState(true);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const lastDetailIdRef = useRef<string | null>(null);
 
   useMailboxVersion({ enabled: status === "authenticated", intervalMs: 3000 });
 
@@ -111,9 +113,15 @@ export function MailShell() {
     let cancelled = false;
 
     const run = async () => {
+      const isNewSelection = lastDetailIdRef.current !== selectedMessageId;
+      lastDetailIdRef.current = selectedMessageId;
+
       setIsLoadingDetail(true);
       setDetailError(null);
-      setMessageDetail(null);
+      // Only clear the current message when the selection changes. This prevents
+      // "re-opening" the same message (e.g. from Assistant actions) from
+      // blanking the detail pane.
+      if (isNewSelection) setMessageDetail(null);
       try {
         const message = await getMessageDetail(selectedMessageId);
         if (cancelled) return;
@@ -135,6 +143,7 @@ export function MailShell() {
     status,
     mode,
     selectedMessageId,
+    detailRefreshNonce,
     setDetailError,
     setIsLoadingDetail,
     setMessageDetail,

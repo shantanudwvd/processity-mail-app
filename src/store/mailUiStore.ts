@@ -44,6 +44,7 @@ export type MailUiState = {
   mailbox: Mailbox;
   mode: "list" | "detail";
   listRefreshNonce: number;
+  detailRefreshNonce: number;
 
   filters: MailFiltersState;
 
@@ -130,6 +131,7 @@ export const useMailUiStore = create<MailUiState & MailUiActions>((set) => ({
   mailbox: "inbox",
   mode: "list",
   listRefreshNonce: 0,
+  detailRefreshNonce: 0,
 
   filters: defaultFilters,
 
@@ -154,6 +156,7 @@ export const useMailUiStore = create<MailUiState & MailUiActions>((set) => ({
       selectedMessageId: null,
       messageDetail: null,
       detailError: null,
+      detailRefreshNonce: 0,
     }),
 
   backToList: () =>
@@ -162,15 +165,20 @@ export const useMailUiStore = create<MailUiState & MailUiActions>((set) => ({
       selectedMessageId: null,
       messageDetail: null,
       detailError: null,
+      detailRefreshNonce: 0,
     }),
 
   openMessage: (id) =>
-    set({
+    set((s) => ({
       mode: "detail",
       selectedMessageId: id,
-      messageDetail: null,
+      // If we're "opening" the same message again, keep the detail around so we
+      // don't blank the pane. A refresh nonce will still trigger a refetch.
+      messageDetail:
+        s.messageDetail && s.messageDetail.id === id ? s.messageDetail : null,
       detailError: null,
-    }),
+      detailRefreshNonce: s.detailRefreshNonce + 1,
+    })),
 
   openCompose: (preset) =>
     set((s) => ({

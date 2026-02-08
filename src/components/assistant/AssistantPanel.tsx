@@ -121,8 +121,8 @@ export function AssistantPanel() {
   }
 
   return (
-    <div className="flex h-full flex-col rounded-2xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-950">
-      <div className="border-b border-zinc-200 px-4 py-3 dark:border-zinc-800">
+    <div className="flex h-full flex-col overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-sm">
+      <div className="border-b border-[var(--border)] px-4 py-3">
         <div className="text-sm font-semibold">Assistant</div>
         <div className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">
           Ask in natural language. I will update the UI (compose, filter, open,
@@ -139,7 +139,7 @@ export function AssistantPanel() {
                 <button
                   key={m.id}
                   type="button"
-                  className="rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2 text-left hover:bg-zinc-100 dark:border-zinc-800 dark:bg-black dark:hover:bg-zinc-900"
+                  className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-left shadow-sm hover:bg-[var(--surface-2)]/70"
                   onClick={() =>
                     void runActions([{ type: "OPEN_MESSAGE", id: m.id }])
                   }
@@ -172,7 +172,7 @@ export function AssistantPanel() {
         className="min-h-0 flex-1 space-y-3 overflow-auto px-4 py-4"
       >
         {chat.length === 0 ? (
-          <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-3 text-sm text-zinc-700 dark:border-zinc-800 dark:bg-black dark:text-zinc-300">
+          <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3 text-sm text-zinc-700 shadow-sm dark:text-zinc-300">
             Try:
             <ul className="mt-2 list-disc space-y-1 pl-5 text-xs text-zinc-600 dark:text-zinc-400">
               <li>
@@ -219,13 +219,13 @@ export function AssistantPanel() {
       </div>
 
       {error ? (
-        <div className="border-t border-zinc-200 bg-red-50 px-4 py-2 text-sm text-red-700 dark:border-zinc-800 dark:bg-red-950/30 dark:text-red-300">
+        <div className="border-t border-[var(--border)] bg-red-50 px-4 py-2 text-sm text-red-700 dark:bg-red-950/30 dark:text-red-300">
           {error}
         </div>
       ) : null}
 
       <form
-        className="border-t border-zinc-200 p-3 dark:border-zinc-800"
+        className="border-t border-[var(--border)] p-3"
         onSubmit={(e) => {
           e.preventDefault();
           void onSubmit();
@@ -233,7 +233,7 @@ export function AssistantPanel() {
       >
         <div className="flex items-end gap-2">
           <textarea
-            className="min-h-[44px] flex-1 resize-none rounded-xl border border-zinc-200 bg-white px-3 py-2 text-sm leading-6 outline-none focus:border-zinc-400 dark:border-zinc-800 dark:bg-zinc-950"
+            className="min-h-[44px] flex-1 resize-none rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm leading-6 outline-none focus:ring-2 focus:ring-blue-500/30"
             value={input}
             onChange={(e) => setInput(e.target.value)}
             placeholder="e.g. Show only unread emails from this week"

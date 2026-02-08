@@ -98,7 +98,7 @@ export function MessageList() {
 
   return (
     <div className="flex h-full flex-col">
-      <div className="border-b border-zinc-200 px-4 py-3 dark:border-zinc-800">
+      <div className="border-b border-[var(--border)] px-4 py-3">
         <div className="flex items-center justify-between">
           <div className="text-sm font-semibold">{title}</div>
           <div className="text-xs text-zinc-600 dark:text-zinc-400">
@@ -108,7 +108,7 @@ export function MessageList() {
       </div>
 
       {listError ? (
-        <div className="border-b border-zinc-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-zinc-800 dark:bg-red-950/30 dark:text-red-300">
+        <div className="border-b border-[var(--border)] bg-red-50 px-4 py-3 text-sm text-red-700 dark:bg-red-950/30 dark:text-red-300">
           {listError}
         </div>
       ) : null}
@@ -120,53 +120,51 @@ export function MessageList() {
           </div>
         ) : null}
 
-        <ul className="divide-y divide-zinc-200 dark:divide-zinc-800">
+        <ul className="divide-y divide-[var(--border)]">
           {messages.map((m) => (
             <li key={m.id}>
               <button
                 type="button"
-                className="flex w-full items-start gap-3 px-4 py-3 text-left hover:bg-zinc-50 dark:hover:bg-zinc-900/40"
+                className="flex w-full items-center gap-3 px-4 py-2.5 text-left hover:bg-[var(--surface-2)]/70"
                 onClick={() => openMessage(m.id)}
               >
-                <div className="mt-1 h-2 w-2 shrink-0 rounded-full bg-transparent">
+                <div className="h-2 w-2 shrink-0">
                   {m.isUnread ? (
                     <div className="h-2 w-2 rounded-full bg-blue-600" />
                   ) : null}
                 </div>
 
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center justify-between gap-3">
-                    <div
-                      className={[
-                        "truncate text-sm",
-                        m.isUnread
-                          ? "font-semibold text-zinc-950 dark:text-zinc-50"
-                          : "font-medium text-zinc-700 dark:text-zinc-200",
-                      ].join(" ")}
-                      title={m.from}
-                    >
-                      {m.from || "(unknown sender)"}
-                    </div>
-                    <div className="shrink-0 text-xs text-zinc-500 dark:text-zinc-400">
-                      {formatListDate(m.internalDateMs)}
-                    </div>
-                  </div>
-
+                <div className="flex min-w-0 flex-1 items-center gap-4">
                   <div
                     className={[
-                      "mt-0.5 truncate text-sm",
-                      m.isUnread
-                        ? "text-zinc-950 dark:text-zinc-50"
-                        : "text-zinc-700 dark:text-zinc-200",
+                      "w-28 shrink-0 truncate text-sm sm:w-36 md:w-44",
+                      m.isUnread ? "font-semibold text-zinc-950 dark:text-zinc-50" : "text-zinc-700 dark:text-zinc-200",
                     ].join(" ")}
-                    title={m.subject}
+                    title={m.from}
                   >
-                    {m.subject || "(no subject)"}
+                    {m.from || "(unknown sender)"}
                   </div>
 
-                  <div className="mt-1 line-clamp-1 text-xs leading-5 text-zinc-500 dark:text-zinc-400">
-                    {m.snippet}
+                  <div className="min-w-0 flex-1 truncate text-sm">
+                    <span
+                      className={[
+                        m.isUnread ? "font-semibold text-zinc-950 dark:text-zinc-50" : "text-zinc-800 dark:text-zinc-100",
+                      ].join(" ")}
+                      title={m.subject}
+                    >
+                      {m.subject || "(no subject)"}
+                    </span>
+                    {m.snippet ? (
+                      <span className="text-zinc-500 dark:text-zinc-400">
+                        {" "}
+                        — {m.snippet}
+                      </span>
+                    ) : null}
                   </div>
+                </div>
+
+                <div className="hidden shrink-0 text-xs text-zinc-500 dark:text-zinc-400 sm:block">
+                  {formatListDate(m.internalDateMs)}
                 </div>
               </button>
             </li>

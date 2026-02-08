@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { signIn, signOut, useSession } from "next-auth/react";
 
 import { listMessages, getMessageDetail } from "@/lib/mail/api";
@@ -12,6 +12,19 @@ import { MessageDetail } from "@/components/mail/MessageDetail";
 import { ComposeForm } from "@/components/mail/ComposeForm";
 import { AssistantPanel } from "@/components/assistant/AssistantPanel";
 import { useMailUiStore } from "@/store/mailUiStore";
+import { IconLogOut, IconMenu, IconSearch, IconSliders } from "@/components/ui/Icons";
+import { ThemeToggleButton } from "@/components/theme/ThemeToggleButton";
+
+function useDebouncedValue<T>(value: T, delayMs: number): T {
+  const [debounced, setDebounced] = useState(value);
+
+  useEffect(() => {
+    const id = setTimeout(() => setDebounced(value), delayMs);
+    return () => clearTimeout(id);
+  }, [delayMs, value]);
+
+  return debounced;
+}
 
 export function MailShell() {
   const { data: session, status } = useSession();
@@ -20,6 +33,7 @@ export function MailShell() {
   const mode = useMailUiStore((s) => s.mode);
   const composeOpen = useMailUiStore((s) => s.composeOpen);
   const filters = useMailUiStore((s) => s.filters);
+  const setFilters = useMailUiStore((s) => s.setFilters);
   const listRefreshNonce = useMailUiStore((s) => s.listRefreshNonce);
 
   const selectedMessageId = useMailUiStore((s) => s.selectedMessageId);
@@ -32,7 +46,13 @@ export function MailShell() {
   const setIsLoadingDetail = useMailUiStore((s) => s.setIsLoadingDetail);
   const setDetailError = useMailUiStore((s) => s.setDetailError);
 
+  const [showFilters, setShowFilters] = useState(true);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+
   useMailboxVersion({ enabled: status === "authenticated", intervalMs: 3000 });
+
+  const debouncedFrom = useDebouncedValue(filters.from, 250);
+  const debouncedKeyword = useDebouncedValue(filters.keyword, 250);
 
   useEffect(() => {
     if (status !== "authenticated") return;
@@ -45,8 +65,8 @@ export function MailShell() {
       try {
         const res = await listMessages({
           mailbox,
-          from: filters.from.trim() || undefined,
-          keyword: filters.keyword.trim() || undefined,
+          from: debouncedFrom.trim() || undefined,
+          keyword: debouncedKeyword.trim() || undefined,
           unreadOnly: filters.unreadOnly || undefined,
           newerThanDays: filters.newerThanDays > 0 ? filters.newerThanDays : undefined,
           after: filters.newerThanDays === 0 && filters.after ? filters.after : undefined,
@@ -72,8 +92,8 @@ export function MailShell() {
   }, [
     status,
     mailbox,
-    filters.from,
-    filters.keyword,
+    debouncedFrom,
+    debouncedKeyword,
     filters.unreadOnly,
     filters.newerThanDays,
     filters.after,
@@ -122,7 +142,10 @@ export function MailShell() {
 
   if (status === "loading") {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-zinc-50 px-6 font-sans text-zinc-950 dark:bg-black dark:text-zinc-50">
+      <div className="relative flex min-h-screen items-center justify-center bg-[var(--background)] px-6 font-sans text-[var(--foreground)]">
+        <div className="absolute right-6 top-6">
+          <ThemeToggleButton />
+        </div>
         <div className="text-sm text-zinc-600 dark:text-zinc-400">Loading…</div>
       </div>
     );
@@ -130,8 +153,11 @@ export function MailShell() {
 
   if (status !== "authenticated") {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-zinc-50 px-6 font-sans text-zinc-950 dark:bg-black dark:text-zinc-50">
-        <div className="w-full max-w-md rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-950">
+      <div className="relative flex min-h-screen items-center justify-center bg-[var(--background)] px-6 font-sans text-[var(--foreground)]">
+        <div className="absolute right-6 top-6">
+          <ThemeToggleButton />
+        </div>
+        <div className="w-full max-w-md rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 shadow-sm">
           <h1 className="text-xl font-semibold tracking-tight">
             Processity Mail App
           </h1>
@@ -152,57 +178,105 @@ export function MailShell() {
   }
 
   return (
-    <div className="flex h-screen overflow-hidden bg-zinc-50 font-sans text-zinc-950 dark:bg-black dark:text-zinc-50">
-      <aside className="hidden w-72 shrink-0 flex-col border-r border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-950 md:flex">
-        <div className="flex items-center justify-between">
-          <div>
-            <div className="text-sm font-semibold">Mail</div>
-            <div className="text-xs text-zinc-600 dark:text-zinc-400">
-              {session.user?.email ?? ""}
+    <div className="flex h-screen flex-col bg-[var(--background)] font-sans text-zinc-950 dark:text-zinc-50">
+      <header className="flex h-14 items-center gap-3 border-b border-[var(--border)] bg-[var(--surface)]/85 px-4 backdrop-blur">
+        <button
+          type="button"
+          className="inline-flex rounded-lg p-2 text-zinc-600 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-900 md:hidden"
+          aria-label="Menu"
+          title="Menu"
+          onClick={() => setMobileNavOpen(true)}
+        >
+          <IconMenu className="h-5 w-5" />
+        </button>
+
+        <div className="flex items-center gap-2">
+          <div className="text-sm font-semibold tracking-tight">Processity Mail</div>
+        </div>
+
+        <div className="flex flex-1 items-center justify-center">
+          <div className="flex w-full max-w-2xl items-center gap-2 rounded-full bg-[var(--surface-2)] px-4 py-2 text-sm text-zinc-900 shadow-sm dark:text-zinc-50">
+            <IconSearch className="h-4 w-4 text-zinc-500 dark:text-zinc-400" />
+            <input
+              value={filters.keyword}
+              onChange={(e) => setFilters({ keyword: e.target.value })}
+              placeholder="Search mail"
+              className="w-full bg-transparent outline-none placeholder:text-zinc-500 dark:placeholder:text-zinc-400"
+              aria-label="Search mail"
+            />
+            <button
+              type="button"
+              className="rounded-full p-1.5 text-zinc-600 hover:bg-white/60 dark:text-zinc-300 dark:hover:bg-black/30"
+              aria-label={showFilters ? "Hide filters" : "Show filters"}
+              title={showFilters ? "Hide filters" : "Show filters"}
+              onClick={() => setShowFilters((v) => !v)}
+            >
+              <IconSliders className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <div className="hidden max-w-[280px] truncate text-xs text-zinc-600 dark:text-zinc-300 md:block">
+            {session.user?.email ?? ""}
+          </div>
+          <ThemeToggleButton />
+          <button
+            type="button"
+            className="inline-flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-xs font-medium text-zinc-700 shadow-sm hover:bg-zinc-50 dark:text-zinc-200 dark:hover:bg-zinc-900"
+            onClick={() => void signOut({ callbackUrl: "/" })}
+          >
+            <IconLogOut className="h-4 w-4" />
+            <span className="hidden sm:inline">Sign out</span>
+          </button>
+        </div>
+      </header>
+
+      {mobileNavOpen ? (
+        <div className="fixed inset-0 z-50 md:hidden">
+          <button
+            type="button"
+            className="absolute inset-0 bg-black/40"
+            aria-label="Close menu"
+            onClick={() => setMobileNavOpen(false)}
+          />
+          <div className="absolute left-0 top-0 h-full w-80 max-w-[85vw] overflow-auto bg-[var(--background)] p-4 shadow-2xl">
+            <div className="flex items-center justify-between">
+              <div className="text-sm font-semibold">Mail</div>
+              <button
+                type="button"
+                className="rounded-full px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-[var(--surface-2)] dark:text-zinc-200"
+                onClick={() => setMobileNavOpen(false)}
+              >
+                Close
+              </button>
+            </div>
+            <div className="mt-4 flex flex-col gap-3">
+              <MailboxNav />
+              <FiltersBar />
             </div>
           </div>
-          <button
-            type="button"
-            className="rounded-lg px-2 py-1 text-xs text-zinc-600 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-900"
-            onClick={() => void signOut({ callbackUrl: "/" })}
-          >
-            Sign out
-          </button>
         </div>
+      ) : null}
 
-        <div className="mt-4">
+      <div className="flex min-h-0 flex-1 gap-4 px-4 py-4">
+        <aside className="hidden w-72 shrink-0 flex-col gap-3 md:flex">
           <MailboxNav />
-        </div>
+          {showFilters ? <FiltersBar /> : null}
+        </aside>
 
-        <div className="mt-4">
-          <FiltersBar />
-        </div>
-      </aside>
-
-      <main className="flex min-h-0 min-w-0 flex-1 flex-col">
-        <header className="flex items-center justify-between border-b border-zinc-200 bg-white px-4 py-3 dark:border-zinc-800 dark:bg-zinc-950 md:hidden">
-          <div className="text-sm font-semibold">Mail</div>
-          <button
-            type="button"
-            className="rounded-lg px-2 py-1 text-xs text-zinc-600 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-900"
-            onClick={() => void signOut({ callbackUrl: "/" })}
-          >
-            Sign out
-          </button>
-        </header>
-
-        <div className="grid min-h-0 flex-1 grid-cols-1 gap-0 md:grid-cols-[1fr_360px]">
-          <section className="relative min-h-0 min-w-0 border-r border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-950">
+        <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 md:grid-cols-[1fr_380px]">
+          <section className="relative min-h-0 min-w-0 overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-sm">
             {mode === "list" && <MessageList />}
             {mode === "detail" && <MessageDetail />}
             {composeOpen && <ComposeForm />}
           </section>
 
-          <aside className="hidden min-h-0 bg-zinc-50 p-4 dark:bg-black md:block">
+          <aside className="hidden min-h-0 md:block">
             <AssistantPanel />
           </aside>
         </div>
-      </main>
+      </div>
     </div>
   );
 }

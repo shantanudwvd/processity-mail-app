@@ -70,8 +70,9 @@ npm test
 ### End-to-end testing
 See [`TESTING.md`](./TESTING.md) for a full frontend→backend test walkthrough (assistant + Gmail + realtime push).
 
-### Dark mode
-The UI supports dark mode via your OS/browser color scheme preference.
+### Theme (light / dark)
+- Toggle the theme using the sun/moon button in the UI.
+- Preference is saved in `localStorage` (`processity-theme`) and applied before hydration.
 
 ### Real-time mail sync (Gmail push via Pub/Sub)
 This app uses Gmail push notifications:

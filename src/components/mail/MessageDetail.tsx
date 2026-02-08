@@ -36,10 +36,10 @@ export function MessageDetail() {
 
   return (
     <div className="flex h-full flex-col">
-      <div className="flex items-center justify-between gap-3 border-b border-zinc-200 px-4 py-3 dark:border-zinc-800">
+      <div className="flex items-center justify-between gap-3 border-b border-[var(--border)] px-4 py-3">
         <button
           type="button"
-          className="rounded-lg px-2 py-1 text-sm text-zinc-700 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-900"
+          className="rounded-full px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-[var(--surface-2)] dark:text-zinc-200"
           onClick={backToList}
         >
           Back
@@ -48,7 +48,7 @@ export function MessageDetail() {
         <div className="flex items-center gap-2">
           <button
             type="button"
-            className="rounded-lg px-2 py-1 text-sm text-zinc-700 hover:bg-zinc-100 disabled:opacity-50 dark:text-zinc-300 dark:hover:bg-zinc-900"
+            className="rounded-full bg-zinc-950 px-4 py-1.5 text-xs font-semibold text-white hover:bg-zinc-800 disabled:opacity-50 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200"
             disabled={!message}
             onClick={() => {
               if (!message) return;
@@ -75,7 +75,7 @@ export function MessageDetail() {
       </div>
 
       {error ? (
-        <div className="border-b border-zinc-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-zinc-800 dark:bg-red-950/30 dark:text-red-300">
+        <div className="border-b border-[var(--border)] bg-red-50 px-4 py-3 text-sm text-red-700 dark:bg-red-950/30 dark:text-red-300">
           {error}
         </div>
       ) : null}
@@ -113,7 +113,7 @@ export function MessageDetail() {
               </div>
             </div>
 
-            <div className="rounded-2xl border border-zinc-200 bg-zinc-50 p-4 text-sm leading-6 dark:border-zinc-800 dark:bg-black">
+            <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 text-sm leading-6 shadow-sm">
               {message.textPlain ? (
                 <pre className="whitespace-pre-wrap font-sans">
                   {message.textPlain}

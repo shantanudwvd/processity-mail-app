@@ -1,11 +1,15 @@
 "use client";
 
 import { ContinueWithGoogleButton } from "@/components/auth/ContinueWithGoogleButton";
+import { ThemeToggleButton } from "@/components/theme/ThemeToggleButton";
 
 export default function SignInPage() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 px-6 font-sans text-zinc-950 dark:bg-black dark:text-zinc-50">
-      <div className="w-full max-w-md rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-950">
+    <div className="relative flex min-h-screen items-center justify-center bg-[var(--background)] px-6 font-sans text-[var(--foreground)]">
+      <div className="absolute right-6 top-6">
+        <ThemeToggleButton />
+      </div>
+      <div className="w-full max-w-md rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 shadow-sm">
         <h1 className="text-xl font-semibold tracking-tight">Sign in</h1>
         <p className="mt-2 text-sm leading-6 text-zinc-600 dark:text-zinc-400">
           Connect your Gmail account to load Inbox/Sent and enable the assistant

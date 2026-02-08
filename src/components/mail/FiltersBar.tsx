@@ -9,22 +9,20 @@ export function FiltersBar() {
   const bumpListRefreshNonce = useMailUiStore((s) => s.bumpListRefreshNonce);
 
   return (
-    <div className="rounded-2xl border border-zinc-200 bg-white p-3 dark:border-zinc-800 dark:bg-zinc-950">
+    <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-3 shadow-sm">
       <div className="flex items-center justify-between">
-        <div className="text-xs font-semibold uppercase tracking-wide text-zinc-600 dark:text-zinc-400">
-          Filters
-        </div>
+        <div className="text-xs font-semibold text-zinc-800 dark:text-zinc-200">Filters</div>
         <div className="flex items-center gap-2">
           <button
             type="button"
-            className="rounded-lg px-2 py-1 text-xs text-zinc-600 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-900"
+            className="rounded-full px-3 py-1 text-xs font-medium text-zinc-600 hover:bg-[var(--surface-2)] dark:text-zinc-300"
             onClick={resetFilters}
           >
             Reset
           </button>
           <button
             type="button"
-            className="rounded-lg px-2 py-1 text-xs text-zinc-600 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-900"
+            className="rounded-full px-3 py-1 text-xs font-medium text-zinc-600 hover:bg-[var(--surface-2)] dark:text-zinc-300"
             onClick={bumpListRefreshNonce}
           >
             Refresh
@@ -36,7 +34,7 @@ export function FiltersBar() {
         <label className="grid gap-1">
           <span className="text-xs text-zinc-600 dark:text-zinc-400">From</span>
           <input
-            className="h-9 rounded-xl border border-zinc-200 bg-white px-3 text-sm outline-none focus:border-zinc-400 dark:border-zinc-800 dark:bg-zinc-950"
+            className="h-9 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 text-sm outline-none focus:ring-2 focus:ring-blue-500/30"
             value={filters.from}
             onChange={(e) => setFilters({ from: e.target.value })}
             placeholder="sarah@example.com"
@@ -48,7 +46,7 @@ export function FiltersBar() {
             Keyword
           </span>
           <input
-            className="h-9 rounded-xl border border-zinc-200 bg-white px-3 text-sm outline-none focus:border-zinc-400 dark:border-zinc-800 dark:bg-zinc-950"
+            className="h-9 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 text-sm outline-none focus:ring-2 focus:ring-blue-500/30"
             value={filters.keyword}
             onChange={(e) => setFilters({ keyword: e.target.value })}
             placeholder="project update"
@@ -60,7 +58,7 @@ export function FiltersBar() {
             Date range
           </span>
           <select
-            className="h-9 rounded-xl border border-zinc-200 bg-white px-3 text-sm outline-none focus:border-zinc-400 dark:border-zinc-800 dark:bg-zinc-950"
+            className="h-9 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 text-sm outline-none focus:ring-2 focus:ring-blue-500/30"
             value={filters.newerThanDays}
             onChange={(e) =>
               setFilters({
@@ -84,7 +82,7 @@ export function FiltersBar() {
               </span>
               <input
                 type="date"
-                className="h-9 rounded-xl border border-zinc-200 bg-white px-3 text-sm outline-none focus:border-zinc-400 dark:border-zinc-800 dark:bg-zinc-950"
+                className="h-9 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 text-sm outline-none focus:ring-2 focus:ring-blue-500/30"
                 value={filters.after}
                 onChange={(e) => setFilters({ after: e.target.value })}
               />
@@ -95,7 +93,7 @@ export function FiltersBar() {
               </span>
               <input
                 type="date"
-                className="h-9 rounded-xl border border-zinc-200 bg-white px-3 text-sm outline-none focus:border-zinc-400 dark:border-zinc-800 dark:bg-zinc-950"
+                className="h-9 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 text-sm outline-none focus:ring-2 focus:ring-blue-500/30"
                 value={filters.before}
                 onChange={(e) => setFilters({ before: e.target.value })}
               />
@@ -106,7 +104,7 @@ export function FiltersBar() {
         <label className="flex items-center gap-2 text-sm">
           <input
             type="checkbox"
-            className="h-4 w-4 rounded border-zinc-300 text-zinc-950"
+            className="h-4 w-4 rounded border-zinc-300 bg-white text-blue-600 dark:border-zinc-700 dark:bg-zinc-950"
             checked={filters.unreadOnly}
             onChange={(e) => setFilters({ unreadOnly: e.target.checked })}
           />

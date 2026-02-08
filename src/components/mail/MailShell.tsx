@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { signIn, signOut, useSession } from "next-auth/react";
 
-import { listMessages, getMessageDetail } from "@/lib/mail/api";
+import { listMessages, getMessageDetail, getThreadDetail } from "@/lib/mail/api";
 import { useMailboxVersion } from "@/lib/hooks/useMailboxVersion";
 import { MailboxNav } from "@/components/mail/MailboxNav";
 import { FiltersBar } from "@/components/mail/FiltersBar";
@@ -38,6 +38,9 @@ export function MailShell() {
   const detailRefreshNonce = useMailUiStore((s) => s.detailRefreshNonce);
 
   const selectedMessageId = useMailUiStore((s) => s.selectedMessageId);
+  const messageDetail = useMailUiStore((s) => s.messageDetail);
+  const threadId = useMailUiStore((s) => s.threadId);
+  const threadMessages = useMailUiStore((s) => s.threadMessages);
 
   const setMessages = useMailUiStore((s) => s.setMessages);
   const setIsLoadingList = useMailUiStore((s) => s.setIsLoadingList);
@@ -46,6 +49,10 @@ export function MailShell() {
   const setMessageDetail = useMailUiStore((s) => s.setMessageDetail);
   const setIsLoadingDetail = useMailUiStore((s) => s.setIsLoadingDetail);
   const setDetailError = useMailUiStore((s) => s.setDetailError);
+
+  const setThread = useMailUiStore((s) => s.setThread);
+  const setIsLoadingThread = useMailUiStore((s) => s.setIsLoadingThread);
+  const setThreadError = useMailUiStore((s) => s.setThreadError);
 
   const [showFilters, setShowFilters] = useState(true);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
@@ -147,6 +154,49 @@ export function MailShell() {
     setDetailError,
     setIsLoadingDetail,
     setMessageDetail,
+  ]);
+
+  useEffect(() => {
+    if (status !== "authenticated") return;
+    if (mode !== "detail") return;
+    const openThreadId = messageDetail?.threadId;
+    if (!openThreadId) return;
+
+    // If we already have the thread loaded, don't refetch.
+    if (threadId === openThreadId && threadMessages?.length) return;
+
+    let cancelled = false;
+
+    const run = async () => {
+      setIsLoadingThread(true);
+      setThreadError(null);
+      setThread(openThreadId, null);
+      try {
+        const res = await getThreadDetail(openThreadId);
+        if (cancelled) return;
+        setThread(res.threadId, res.messages);
+      } catch (err) {
+        if (cancelled) return;
+        setThreadError(err instanceof Error ? err.message : "Failed to load thread");
+      } finally {
+        if (cancelled) return;
+        setIsLoadingThread(false);
+      }
+    };
+
+    void run();
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    status,
+    mode,
+    messageDetail?.threadId,
+    threadId,
+    threadMessages?.length,
+    setIsLoadingThread,
+    setThread,
+    setThreadError,
   ]);
 
   if (status === "loading") {

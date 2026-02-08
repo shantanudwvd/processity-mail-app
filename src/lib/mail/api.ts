@@ -59,6 +59,22 @@ export async function getMessageDetail(id: string): Promise<MessageDetail> {
   return json.message;
 }
 
+export type ThreadDetailResponse = {
+  threadId: string;
+  messages: MessageDetail[];
+};
+
+export async function getThreadDetail(id: string): Promise<ThreadDetailResponse> {
+  const res = await fetch(`/api/mail/thread?id=${encodeURIComponent(id)}`, {
+    method: "GET",
+  });
+  if (!res.ok) {
+    const text = await res.text();
+    throw new Error(text || "Failed to load thread");
+  }
+  return (await res.json()) as ThreadDetailResponse;
+}
+
 export async function sendEmail(input: {
   to: string;
   cc?: string;

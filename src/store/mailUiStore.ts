@@ -58,6 +58,11 @@ export type MailUiState = {
   isLoadingDetail: boolean;
   detailError: string | null;
 
+  threadId: string | null;
+  threadMessages: MessageDetail[] | null;
+  isLoadingThread: boolean;
+  threadError: string | null;
+
   compose: ComposeDraft;
   composeOpen: boolean;
   composeMinimized: boolean;
@@ -85,6 +90,10 @@ export type MailUiActions = {
   setMessageDetail: (detail: MessageDetail | null) => void;
   setIsLoadingDetail: (isLoading: boolean) => void;
   setDetailError: (error: string | null) => void;
+
+  setThread: (threadId: string | null, messages: MessageDetail[] | null) => void;
+  setIsLoadingThread: (isLoading: boolean) => void;
+  setThreadError: (error: string | null) => void;
 
   setCompose: (partial: Partial<ComposeDraft>) => void;
   addComposeAttachments: (attachments: ComposeAttachment[]) => void;
@@ -145,6 +154,11 @@ export const useMailUiStore = create<MailUiState & MailUiActions>((set) => ({
   isLoadingDetail: false,
   detailError: null,
 
+  threadId: null,
+  threadMessages: null,
+  isLoadingThread: false,
+  threadError: null,
+
   compose: defaultCompose,
   composeOpen: false,
   composeMinimized: false,
@@ -157,6 +171,10 @@ export const useMailUiStore = create<MailUiState & MailUiActions>((set) => ({
       messageDetail: null,
       detailError: null,
       detailRefreshNonce: 0,
+      threadId: null,
+      threadMessages: null,
+      isLoadingThread: false,
+      threadError: null,
     }),
 
   backToList: () =>
@@ -166,19 +184,38 @@ export const useMailUiStore = create<MailUiState & MailUiActions>((set) => ({
       messageDetail: null,
       detailError: null,
       detailRefreshNonce: 0,
+      threadId: null,
+      threadMessages: null,
+      isLoadingThread: false,
+      threadError: null,
     }),
 
   openMessage: (id) =>
-    set((s) => ({
-      mode: "detail",
-      selectedMessageId: id,
-      // If we're "opening" the same message again, keep the detail around so we
-      // don't blank the pane. A refresh nonce will still trigger a refetch.
-      messageDetail:
-        s.messageDetail && s.messageDetail.id === id ? s.messageDetail : null,
-      detailError: null,
-      detailRefreshNonce: s.detailRefreshNonce + 1,
-    })),
+    set((s) => {
+      const isSameMessage = s.selectedMessageId === id;
+      return {
+        mode: "detail" as const,
+        selectedMessageId: id,
+        // If we're "opening" the same message again, keep the detail around so we
+        // don't blank the pane. A refresh nonce will still trigger a refetch.
+        messageDetail:
+          s.messageDetail && s.messageDetail.id === id ? s.messageDetail : null,
+        detailError: null,
+        detailRefreshNonce: s.detailRefreshNonce + 1,
+        threadId: isSameMessage ? s.threadId : null,
+        threadMessages: isSameMessage ? s.threadMessages : null,
+        isLoadingThread: isSameMessage ? s.isLoadingThread : false,
+        threadError: isSameMessage ? s.threadError : null,
+      };
+    }),
+
+  setThread: (threadId, messages) =>
+    set({
+      threadId,
+      threadMessages: messages,
+    }),
+  setIsLoadingThread: (isLoading) => set({ isLoadingThread: isLoading }),
+  setThreadError: (error) => set({ threadError: error }),
 
   openCompose: (preset) =>
     set((s) => ({

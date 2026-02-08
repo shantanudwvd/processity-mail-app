@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 
 import { useMailUiStore } from "@/store/mailUiStore";
 
@@ -11,28 +11,56 @@ function asReplySubject(subject: string): string {
   return `Re: ${trimmed}`;
 }
 
+function formatHeaderDate(internalDateMs: number): string {
+  try {
+    return new Intl.DateTimeFormat(undefined, {
+      year: "numeric",
+      month: "short",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+    }).format(new Date(internalDateMs));
+  } catch {
+    return "";
+  }
+}
+
 export function MessageDetail() {
   const message = useMailUiStore((s) => s.messageDetail);
   const isLoading = useMailUiStore((s) => s.isLoadingDetail);
   const error = useMailUiStore((s) => s.detailError);
 
+  const selectedMessageId = useMailUiStore((s) => s.selectedMessageId);
+  const threadMessages = useMailUiStore((s) => s.threadMessages);
+  const isLoadingThread = useMailUiStore((s) => s.isLoadingThread);
+  const threadError = useMailUiStore((s) => s.threadError);
+
   const backToList = useMailUiStore((s) => s.backToList);
   const openCompose = useMailUiStore((s) => s.openCompose);
 
-  const headerDate = useMemo(() => {
-    if (!message) return "";
-    try {
-      return new Intl.DateTimeFormat(undefined, {
-        year: "numeric",
-        month: "short",
-        day: "2-digit",
-        hour: "2-digit",
-        minute: "2-digit",
-      }).format(new Date(message.internalDateMs));
-    } catch {
-      return "";
+  const [manualExpandedId, setManualExpandedId] = useState<string | null>(null);
+
+  const conversation = useMemo(() => {
+    if (threadMessages?.length) return threadMessages;
+    if (message) return [message];
+    return null;
+  }, [message, threadMessages]);
+
+  const expandedId = useMemo(() => {
+    if (!conversation?.length) return null;
+    if (manualExpandedId && conversation.some((m) => m.id === manualExpandedId)) {
+      return manualExpandedId;
     }
-  }, [message]);
+    return selectedMessageId ?? conversation[conversation.length - 1]!.id;
+  }, [conversation, manualExpandedId, selectedMessageId]);
+
+  const subject = useMemo(() => {
+    const fromSelected =
+      conversation?.find((m) => m.id === selectedMessageId)?.subject ?? "";
+    if (fromSelected.trim()) return fromSelected;
+    const last = conversation?.[conversation.length - 1];
+    return last?.subject ?? "";
+  }, [conversation, selectedMessageId]);
 
   return (
     <div className="flex h-full flex-col">
@@ -80,6 +108,12 @@ export function MessageDetail() {
         </div>
       ) : null}
 
+      {threadError ? (
+        <div className="border-b border-[var(--border)] bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:bg-amber-950/30 dark:text-amber-200">
+          Conversation view failed to load. Showing the selected email only.
+        </div>
+      ) : null}
+
       <div className="min-h-0 flex-1 overflow-auto px-4 py-4">
         {isLoading ? (
           <div className="text-sm text-zinc-600 dark:text-zinc-400">
@@ -87,49 +121,100 @@ export function MessageDetail() {
           </div>
         ) : null}
 
-        {!isLoading && message ? (
+        {conversation ? (
           <div className="space-y-4">
-            <div>
+            <div className="space-y-1">
               <div className="text-lg font-semibold leading-7">
-                {message.subject || "(no subject)"}
+                {subject || "(no subject)"}
               </div>
-              <div className="mt-2 grid gap-1 text-sm text-zinc-700 dark:text-zinc-300">
-                <div>
-                  <span className="text-zinc-500 dark:text-zinc-400">
-                    From:
-                  </span>{" "}
-                  {message.from || "(unknown)"}
-                </div>
-                <div>
-                  <span className="text-zinc-500 dark:text-zinc-400">To:</span>{" "}
-                  {message.to || "(unknown)"}
-                </div>
-                <div>
-                  <span className="text-zinc-500 dark:text-zinc-400">
-                    Date:
-                  </span>{" "}
-                  {headerDate}
-                </div>
+              <div className="text-xs text-zinc-600 dark:text-zinc-400">
+                Conversation · {conversation.length} message{conversation.length === 1 ? "" : "s"}
               </div>
+              {isLoadingThread && !threadMessages?.length ? (
+                <div className="text-xs text-zinc-500 dark:text-zinc-400">
+                  Loading full conversation…
+                </div>
+              ) : null}
             </div>
 
-            <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 text-sm leading-6 shadow-sm">
-              {message.textPlain ? (
-                <pre className="whitespace-pre-wrap font-sans">
-                  {message.textPlain}
-                </pre>
-              ) : message.textHtml ? (
-                <div
-                  className="text-sm leading-6"
-                  // For the hiring task demo, we render HTML for better fidelity.
-                  // In production, you'd sanitize HTML and/or render in a sandboxed iframe.
-                  dangerouslySetInnerHTML={{ __html: message.textHtml }}
-                />
-              ) : (
-                <div className="text-zinc-600 dark:text-zinc-400">
-                  (No body content found)
-                </div>
-              )}
+            <div className="space-y-3">
+              {conversation.map((m) => {
+                const isExpanded = expandedId === m.id;
+                const isSelected = selectedMessageId === m.id;
+                const hasPlain = Boolean(m.textPlain && m.textPlain.trim());
+                const hasHtml = Boolean(m.textHtml && m.textHtml.trim());
+                const previewText = m.textPlain?.slice(0, 700) ?? "";
+                const canExpand =
+                  (hasPlain && (m.textPlain?.length ?? 0) > 750) || hasHtml;
+
+                return (
+                  <div
+                    key={m.id}
+                    className={[
+                      "rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 shadow-sm",
+                      isSelected
+                        ? "ring-2 ring-blue-500/30"
+                        : "",
+                    ].join(" ")}
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <div className="truncate text-sm font-semibold text-zinc-950 dark:text-zinc-50">
+                          {m.from || "(unknown sender)"}
+                        </div>
+                        <div className="mt-0.5 truncate text-xs text-zinc-600 dark:text-zinc-400">
+                          To: {m.to || "(unknown)"}
+                        </div>
+                      </div>
+                      <div className="shrink-0 text-[11px] text-zinc-500 dark:text-zinc-400">
+                        {formatHeaderDate(m.internalDateMs)}
+                      </div>
+                    </div>
+
+                    <div className="mt-3 text-sm leading-6 text-zinc-950 dark:text-zinc-50">
+                      {isExpanded ? (
+                        hasPlain ? (
+                          <pre className="whitespace-pre-wrap font-sans">
+                            {m.textPlain}
+                          </pre>
+                        ) : hasHtml ? (
+                          <div
+                            className="text-sm leading-6"
+                            // Demo app: render HTML for better fidelity.
+                            dangerouslySetInnerHTML={{ __html: m.textHtml! }}
+                          />
+                        ) : (
+                          <div className="text-zinc-600 dark:text-zinc-400">
+                            {m.snippet || "(No body content found)"}
+                          </div>
+                        )
+                      ) : hasPlain ? (
+                        <div className="whitespace-pre-wrap text-sm text-zinc-700 line-clamp-6 dark:text-zinc-200">
+                          {previewText}
+                        </div>
+                      ) : (
+                        <div className="text-sm text-zinc-600 line-clamp-4 dark:text-zinc-400">
+                          {m.snippet || "(No body content found)"}
+                        </div>
+                      )}
+                    </div>
+
+                    {canExpand ? (
+                      <div className="mt-3 flex items-center justify-end">
+                        <button
+                          type="button"
+                          className="rounded-full px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-[var(--surface-2)] dark:text-zinc-200"
+                          onClick={() =>
+                            setManualExpandedId(isExpanded ? null : m.id)
+                          }
+                        >
+                          {isExpanded ? "Show less" : "Show more"}
+                        </button>
+                      </div>
+                    ) : null}
+                  </div>
+                );
+              })}
             </div>
           </div>
         ) : null}
